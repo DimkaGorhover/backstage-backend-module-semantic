@@ -15,6 +15,8 @@ export type SearchHit = {
   location: string;
   text: string;
   score: number;
+  /** document.authorization.resourceRef: the catalog entity whose read permission guards the hit. */
+  resourceRef?: string;
 };
 
 const toVector = (vector: number[]) => `[${vector.join(',')}]`;
@@ -60,19 +62,12 @@ export class ChunkStore {
         title       text        NOT NULL,
         text        text        NOT NULL,
         hash        text        NOT NULL,
+        document    jsonb,
+        meta_hash   text,
         embedding   vector(${EMBEDDING_DIMENSIONS}) NOT NULL,
         updated_at  timestamptz NOT NULL DEFAULT now(),
         PRIMARY KEY (type, location, chunk_index)
       )`);
-    // Added after the first release: existing tables get the columns, rows are filled by the next sync.
-    // ACCESS EXCLUSIVE even when the columns exist: fail fast instead of hanging startup behind
-    // a long transaction (the module then logs "could not prepare" and keeps keyword search).
-    await this.db.transaction(async trx => {
-      await trx.raw(`SET LOCAL lock_timeout = '5s'`);
-      await trx.raw(
-        `ALTER TABLE ${TABLE} ADD COLUMN IF NOT EXISTS document jsonb, ADD COLUMN IF NOT EXISTS meta_hash text`,
-      );
-    });
     await this.db.raw(
       `CREATE INDEX IF NOT EXISTS ${TABLE}_embedding_idx ON ${TABLE} USING hnsw (embedding vector_cosine_ops)`,
     );
@@ -159,22 +154,37 @@ export class ChunkStore {
     // type filter runs, so a type-filtered query could come back nearly empty.
     // Iterative scan (pgvector >= 0.8) keeps scanning until `limit` rows pass
     // the filter; strict_order keeps results exactly distance-ordered.
-    const rows: Array<Omit<SearchHit, 'score'> & { score: string | number }> =
-      await this.db.transaction(async trx => {
-        await trx.raw('SET LOCAL hnsw.iterative_scan = strict_order');
-        return trx(TABLE)
+    const rows: Array<
+      Omit<SearchHit, 'score' | 'resourceRef'> & {
+        score: string | number;
+        resource_ref: string | null;
+      }
+    > = await this.db.transaction(async trx => {
+      await trx.raw('SET LOCAL hnsw.iterative_scan = strict_order');
+      return (
+        trx(TABLE)
           .select(
             'type',
             'title',
             'location',
             'text',
             trx.raw('1 - (embedding <=> ?::vector) AS score', [v]),
+            trx.raw(
+              "document->'authorization'->>'resourceRef' AS resource_ref",
+            ),
           )
           .whereIn('type', types)
+          // Rows without the document column have no authorization data: never serve them.
+          .whereNotNull('document')
           .orderByRaw('embedding <=> ?::vector', [v])
-          .limit(limit);
-      });
-    return rows.map(r => ({ ...r, score: Number(r.score) }));
+          .limit(limit)
+      );
+    });
+    return rows.map(({ resource_ref, ...r }) => ({
+      ...r,
+      score: Number(r.score),
+      ...(resource_ref ? { resourceRef: resource_ref } : {}),
+    }));
   }
 
   async searchDocuments(

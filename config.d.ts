@@ -5,12 +5,12 @@ export interface Config {
       baseUrl?: string;
       /** Embedding model. Must produce 1024-dim vectors. Default bge-m3. */
       model?: string;
-      /** Threads per request. Must equal the Ollama pod CPU limit. Default 2. */
+      /** Threads per request. Set it to the CPU cores available to Ollama. Default 2. */
       numThread?: number;
     };
-    /** Search document types to embed. Default techdocs, adr, announcements. */
+    /** Search document types to embed; list only types that have a registered collator. Default techdocs. */
     types?: string[];
-    /** UI/REST search (and the search.query MCP tool): fuse semantic hits into keyword results. */
+    /** Regular search (UI, REST and the search.query MCP tool): fuse semantic hits into keyword results. */
     hybrid?: {
       /** Default false. */
       enabled?: boolean;

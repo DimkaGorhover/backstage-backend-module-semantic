@@ -18,8 +18,8 @@ using the search page and the sidebar search cannot benefit from them. This ADR 
 hybrid option; everything ADR-0001 decided (chunking, model, storage, the action) stays.
 
 Three things had to be decided: how UI search reaches the vectors without breaking keyword search, how
-two differently scored result lists become one ranked list, and how to roll out without re-embedding
-an existing index.
+two differently scored result lists become one ranked list, and how to keep result metadata current
+without re-embedding.
 
 ## Decision Drivers
 
@@ -27,7 +27,7 @@ an existing index.
   Ollama outage must not fail a search.
 - No new infrastructure beyond what ADR-0001 introduced.
 - Semantic hits must render like keyword hits, honour the search filters and pass permission filtering.
-- No re-embedding on upgrade.
+- Metadata changes (owner, lifecycle) must not trigger re-embedding.
 - Interactive latency: the search bar queries on every debounced keystroke, and Ollama may serve one
   request at a time.
 - A kill switch that needs only a config change.
@@ -64,11 +64,10 @@ scales; ranks do not. The 3-word gate keeps names and IDs on keyword search and 
 keystrokes. The default `minScore` was calibrated with `bge-m3` on a real documentation set: nonsense
 queries scored at most 0.43, relevant pages 0.55-0.72.
 
-`semantic_chunks` gained `document jsonb` and `meta_hash`. The stored document carries the collator
+`semantic_chunks` stores `document jsonb` and `meta_hash` next to each embedding. The stored document carries the collator
 fields that result list items, filters and `authorization` need, so semantic hits render, filter and
-are permission-checked like keyword hits. The embedding hash is unchanged; the separate `meta_hash` lets
-the next collator run fill the new column without calling Ollama. Rows without a document never reach
-UI search.
+are permission-checked like keyword hits. The embedding hash covers only the model and text; the separate `meta_hash` lets a
+collator run refresh the document without calling Ollama. Rows without a document are never served.
 
 ### Consequences
 
@@ -77,7 +76,7 @@ UI search.
   question still returns nothing.
 - Good, because an Ollama outage costs at most one `timeoutMs` wait: the query is served by keyword
   search and the semantic half pauses for 30 s.
-- Good, because the upgrade re-embeds nothing, and the switch is a config value.
+- Good, because metadata-only changes re-embed nothing, and the switch is a config value.
 - Bad, because Ollama is now on the interactive path. When it cannot keep up, queries hit the timeout
   and fall back to keyword results.
 - Bad, because a hybrid query pages through a fused window of 100 keyword and 25 semantic hits, while

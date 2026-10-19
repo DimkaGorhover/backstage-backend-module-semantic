@@ -1,4 +1,7 @@
+import { PermissionsService } from '@backstage/backend-plugin-api';
 import { ActionsRegistryService } from '@backstage/backend-plugin-api/alpha';
+import { catalogEntityReadPermission } from '@backstage/plugin-catalog-common/alpha';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { ChunkStore } from './ChunkStore';
 
 export function registerSemanticQueryAction(
@@ -6,6 +9,7 @@ export function registerSemanticQueryAction(
   deps: {
     store: Pick<ChunkStore, 'search'>;
     embedQuery: (question: string) => Promise<number[]>;
+    permissions: Pick<PermissionsService, 'authorize'>;
     types: string[];
     appBaseUrl: string;
   },
@@ -53,18 +57,39 @@ Use search.query instead for exact names, IDs or error strings.
           ),
         }),
     },
-    action: async ({ input }) => {
+    action: async ({ input, credentials }) => {
       const types = (input.types ?? deps.types).filter(t =>
         deps.types.includes(t),
       );
       const vector = await deps.embedQuery(input.question);
+      // ponytail: denied hits are dropped, not replaced, so a caller may get fewer than `limit`.
       const hits = await deps.store.search(vector, types, input.limit);
+      // Same rule as the search plugin's AuthorizedSearchEngine: a hit with a resourceRef needs read
+      // access to it. ponytail: assumes catalogEntityReadPermission, the visibilityPermission of the
+      // TechDocs and ADR collators; read it from the collator if a type guards with another permission.
+      const refs = [
+        ...new Set(hits.flatMap(h => (h.resourceRef ? [h.resourceRef] : []))),
+      ];
+      const decisions = refs.length
+        ? await deps.permissions.authorize(
+            refs.map(resourceRef => ({
+              permission: catalogEntityReadPermission,
+              resourceRef,
+            })),
+            { credentials },
+          )
+        : [];
+      const allowed = new Set(
+        refs.filter((_, i) => decisions[i].result === AuthorizeResult.ALLOW),
+      );
       return {
         output: {
-          results: hits.map(h => ({
-            ...h,
-            url: new URL(h.location, deps.appBaseUrl).toString(),
-          })),
+          results: hits
+            .filter(h => !h.resourceRef || allowed.has(h.resourceRef))
+            .map(({ resourceRef, ...h }) => ({
+              ...h,
+              url: new URL(h.location, deps.appBaseUrl).toString(),
+            })),
         },
       };
     },

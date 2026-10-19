@@ -58,16 +58,16 @@ semanticSearch:
 All keys are optional. Without `semanticSearch.ollama.baseUrl` the module only registers the Postgres
 keyword engine.
 
-| Key                               | Default                          | Description                                                                                 |
-| --------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------- |
-| `semanticSearch.ollama.baseUrl`   | unset                            | Ollama base URL, e.g. `http://localhost:11434`. Unset disables semantic search.             |
-| `semanticSearch.ollama.model`     | `bge-m3`                         | Embedding model. Must produce 1024-dim vectors.                                             |
-| `semanticSearch.ollama.numThread` | `2`                              | Sent as `options.num_thread` on every request. Set it to the CPU cores available to Ollama. |
-| `semanticSearch.types`            | `[techdocs, adr, announcements]` | Search document types to embed. Types without a registered collator are ignored.            |
-| `semanticSearch.hybrid.enabled`   | `false`                          | Fuse semantic hits into regular search results.                                             |
-| `semanticSearch.hybrid.minWords`  | `3`                              | Queries with fewer words stay keyword-only.                                                 |
-| `semanticSearch.hybrid.timeoutMs` | `1000`                           | Query-embedding timeout for hybrid search. On timeout the query gets keyword results.       |
-| `semanticSearch.hybrid.minScore`  | `0.5`                            | Cosine similarity floor for semantic hits in hybrid search. Calibrate against your data.    |
+| Key                               | Default      | Description                                                                                 |
+| --------------------------------- | ------------ | ------------------------------------------------------------------------------------------- |
+| `semanticSearch.ollama.baseUrl`   | unset        | Ollama base URL, e.g. `http://localhost:11434`. Unset disables semantic search.             |
+| `semanticSearch.ollama.model`     | `bge-m3`     | Embedding model. Must produce 1024-dim vectors.                                             |
+| `semanticSearch.ollama.numThread` | `2`          | Sent as `options.num_thread` on every request. Set it to the CPU cores available to Ollama. |
+| `semanticSearch.types`            | `[techdocs]` | Search document types to embed. List only types that have a registered collator.            |
+| `semanticSearch.hybrid.enabled`   | `false`      | Fuse semantic hits into regular search results.                                             |
+| `semanticSearch.hybrid.minWords`  | `3`          | Queries with fewer words stay keyword-only.                                                 |
+| `semanticSearch.hybrid.timeoutMs` | `1000`       | Query-embedding timeout for hybrid search. On timeout the query gets keyword results.       |
+| `semanticSearch.hybrid.minScore`  | `0.5`        | Cosine similarity floor for semantic hits in hybrid search. Calibrate against your data.    |
 
 Details: [docs/configuration.md](docs/configuration.md).
 
@@ -86,8 +86,11 @@ Input:
 
 Output: `{ results: [...] }`, nearest first. Each result has `type`, `title`, `location`, `url`
 (`location` resolved against `app.baseUrl`), `text` (the passage, about 200 words) and `score`
-(cosine similarity, 1 = identical). One document can contribute several passages. The action applies
-no score floor and no per-document permission filtering.
+(cosine similarity, 1 = identical). One document can contribute several passages. Passages are
+permission-filtered: a passage whose document has `authorization.resourceRef` is returned only if the
+caller may read that catalog entity (`catalog.entity.read`). Denied passages are dropped, not replaced,
+so a call can return fewer than `limit` results. The action applies no score floor; callers see
+`score` and judge relevance themselves.
 
 ## Fallback behaviour
 

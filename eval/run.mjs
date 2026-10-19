@@ -1,5 +1,5 @@
 // Scores search:semantic-query on a live Backstage against questions.json (schema: questions.example.json).
-// Usage: BACKSTAGE_URL=<url> BACKSTAGE_TOKEN=<MCP token> [EVAL_QUESTIONS=<file>] node eval/run.mjs [--verbose]
+// Usage: BACKSTAGE_URL=<url> BACKSTAGE_TOKEN=<token> [EVAL_QUESTIONS=<file>] node eval/run.mjs [--verbose]
 // Holdout questions are scored but never shown one by one: only their summary row is printed.
 import { readFile } from 'node:fs/promises';
 import { firstHit, summarize, validate } from './score.mjs';
@@ -13,7 +13,9 @@ if (!baseUrl) {
 }
 const token = process.env.BACKSTAGE_TOKEN;
 if (!token) {
-  console.error('Set BACKSTAGE_TOKEN to the MCP static token.');
+  console.error(
+    'Set BACKSTAGE_TOKEN to a token allowed to call the search plugin actions.',
+  );
   process.exit(2);
 }
 const verbose = process.argv.includes('--verbose');

@@ -16,6 +16,9 @@ and rules. Behaviour is documented in `docs/` (TechDocs); read it before guessin
   install's whole index, which takes hours on CPU.
 - `syncType` must never delete on an empty snapshot, and the decorator must hand over a snapshot only
   on a clean stream end. Both guard against wiping the index.
+- Both query paths serve only rows with a stored `document` (`whereNotNull('document')` in
+  `src/ChunkStore.ts`): it carries `authorization.resourceRef`, which the action's permission check and
+  the search plugin's `AuthorizedSearchEngine` rely on. Keep that filter.
 - The keyword engine is registered in a `finally` in `src/module.ts`. New early returns go inside that
   `try`, or keyword search disappears.
 - `eval/questions.json` is gitignored and site-specific; the committed sample is

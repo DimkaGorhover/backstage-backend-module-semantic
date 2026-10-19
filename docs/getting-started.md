@@ -56,7 +56,7 @@ semanticSearch:
     enabled: ${SEMANTIC_SEARCH_HYBRID:-false}
 ```
 
-`types` defaults to `techdocs`, `adr` and `announcements`. List only types you have collators for.
+`types` defaults to `techdocs`. List only types that have a registered collator.
 All keys are described in [Configuration](configuration.md).
 
 ## Check it started
@@ -70,7 +70,7 @@ On startup the backend logs one of:
 - `Postgres search engine is not supported; search falls back to the in-memory Lunr engine`
 
 With hybrid enabled it also logs
-`Hybrid UI search enabled: queries of 3+ words fuse semantic hits (timeout 1000 ms, min score 0.5)`.
+`Hybrid search enabled: queries of 3+ words fuse semantic hits (timeout 1000 ms, min score 0.5)`.
 
 The first embedding happens on the next scheduled collator run for each type. After each run the log
 shows `Semantic sync <type>: embedded N, refreshed R, deleted D`.

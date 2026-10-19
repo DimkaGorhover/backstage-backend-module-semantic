@@ -86,7 +86,7 @@ describe('searchModuleSemantic', () => {
       await start({ ollama });
 
     expect(setSearchEngine).toHaveBeenCalledWith(pgEngine);
-    expect(addDecorator).toHaveBeenCalledTimes(3);
+    expect(addDecorator).toHaveBeenCalledTimes(1); // default types: techdocs
     expect(actionsRegistry.register).toHaveBeenCalledTimes(1);
   });
 

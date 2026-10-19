@@ -28,6 +28,7 @@ export const searchModuleSemantic = createBackendModule({
         config: coreServices.rootConfig,
         logger: coreServices.logger,
         database: coreServices.database,
+        permissions: coreServices.permissions,
         indexRegistry: searchIndexRegistryExtensionPoint,
         engineRegistry: searchEngineRegistryExtensionPoint,
         actionsRegistry: actionsRegistryServiceRef,
@@ -36,6 +37,7 @@ export const searchModuleSemantic = createBackendModule({
         config,
         logger,
         database,
+        permissions,
         indexRegistry,
         engineRegistry,
         actionsRegistry,
@@ -94,6 +96,7 @@ export const searchModuleSemantic = createBackendModule({
           registerSemanticQueryAction(actionsRegistry, {
             store,
             embedQuery: async question => (await embed([question]))[0],
+            permissions,
             types: settings.types,
             appBaseUrl: config.getString('app.baseUrl'),
           });
@@ -132,7 +135,7 @@ export const searchModuleSemantic = createBackendModule({
               },
             });
             logger.info(
-              `Hybrid UI search enabled: queries of ${settings.hybrid.minWords}+ words fuse semantic hits (timeout ${settings.hybrid.timeoutMs} ms, min score ${settings.hybrid.minScore})`,
+              `Hybrid search enabled: queries of ${settings.hybrid.minWords}+ words fuse semantic hits (timeout ${settings.hybrid.timeoutMs} ms, min score ${settings.hybrid.minScore})`,
             );
           }
         } finally {

@@ -52,7 +52,7 @@ const good = () => [
   {
     id: 'q02',
     question: 'b?',
-    lang: 'ka',
+    lang: 'de',
     kind: 'exact',
     split: 'tune',
     expect: ['/b/#x'],
@@ -80,7 +80,7 @@ test('validate rejects each kind of bad edit', () => {
       /q01: expect/,
     ],
     [qs => (qs[2].split = 'tune'), /q03: split/],
-    [qs => (qs[0].lang = 'ru'), /q01: lang/],
+    [qs => (qs[0].lang = ''), /q01: lang/],
     [qs => (qs[0].question = ' '), /q01: empty question/],
   ];
   for (const [edit, message] of cases) {

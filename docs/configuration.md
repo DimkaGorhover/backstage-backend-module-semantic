@@ -11,8 +11,6 @@ semanticSearch:
     numThread: 2
   types:
     - techdocs
-    - adr
-    - announcements
   hybrid:
     enabled: false
     minWords: 3
@@ -47,9 +45,8 @@ Every request also sends `keep_alive: -1`, so Ollama keeps the model loaded.
 
 ## `types`
 
-Default: `techdocs`, `adr`, `announcements`. One pass-through decorator is registered per type.
-A type only gets vectors if a collator for it is registered in the backend; listing a type without a
-collator does nothing. The `search:semantic-query` action and hybrid search only consider these types.
+Default: `techdocs`. List only types that have a registered collator. One pass-through decorator is
+registered per type, and a type without a collator never gets vectors. The `search:semantic-query` action and hybrid search only consider these types.
 
 ## `hybrid`
 

@@ -33,8 +33,8 @@ export function validate(questions) {
     ids.add(id);
     if (typeof q.question !== 'string' || !q.question.trim())
       problems.push(`${id}: empty question`);
-    if (!['en', 'ka'].includes(q.lang))
-      problems.push(`${id}: lang must be en or ka`);
+    if (typeof q.lang !== 'string' || !q.lang.trim())
+      problems.push(`${id}: lang must be a language code`);
     if (!['question', 'exact'].includes(q.kind))
       problems.push(`${id}: kind must be question or exact`);
     const split = Number(String(id).slice(1)) % 3 === 0 ? 'holdout' : 'tune';

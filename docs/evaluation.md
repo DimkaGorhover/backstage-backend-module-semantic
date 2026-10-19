@@ -13,8 +13,8 @@ node eval/run.mjs --verbose
 ```
 
 - `BACKSTAGE_URL` (required): the Backstage base URL.
-- `BACKSTAGE_TOKEN` (required): a token accepted by the backend for the `search` plugin, for example a
-  static external-access token.
+- `BACKSTAGE_TOKEN` (required): a token allowed to call the `search` plugin actions, for example a
+  static external-access token. The action filters results by this caller's permissions.
 - `EVAL_QUESTIONS` (optional): path to the questions file. Default `eval/questions.json`, which is
   gitignored because questions and answer locations are specific to each Backstage.
 - `--verbose`: for every `tune` question not answered at rank 1, print the top 5 result locations.
@@ -49,7 +49,7 @@ A JSON array; see `eval/questions.example.json`:
 | ---------- | ----------------------------------------------------------------------- |
 | `id`       | `q` and two digits, unique.                                             |
 | `question` | Non-empty.                                                              |
-| `lang`     | `en` or `ka`.                                                           |
+| `lang`     | Non-empty language code, e.g. `en`. Results are also grouped by it.     |
 | `kind`     | `question` (natural language) or `exact` (names, IDs, error strings).   |
 | `split`    | `holdout` when the id number is divisible by 3, otherwise `tune`.       |
 | `expect`   | Non-empty list of locations starting with `/` that answer the question. |

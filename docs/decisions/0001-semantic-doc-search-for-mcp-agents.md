@@ -54,7 +54,7 @@ Ollama server and a Postgres extension added, and leaves keyword search and its 
 - **Storage.** Table `semantic_chunks` in the search plugin's database with an HNSW index
   (`vector_cosine_ops`). The module creates the table idempotently and never runs `CREATE EXTENSION`.
 - **Query.** `search:semantic-query` (`readOnly: true`) takes `question`, optional `types` and `limit`
-  (1-20, default 5) and returns passages with `url` and cosine `score`. Every query runs with
+  (1-20, default 5) and returns passages with `url` and cosine `score`, without a score floor. Every query runs with
   `SET LOCAL hnsw.iterative_scan = strict_order`, so a type filter on a small type is not lost behind
   closer chunks of other types.
 
@@ -76,8 +76,9 @@ cross-language test questions against 2 of 4.
 - Bad, because Ollama is new infrastructure to run, and `bge-m3` needs about 3 GiB of memory.
 - Bad, because the first full embedding takes hours on CPU, and one Ollama worker serves both indexing
   and queries.
-- Bad, because the action does no per-document permission filtering. That is acceptable only where
-  every caller allowed to use the `search` plugin may read every indexed document.
+- Neutral, because the action filters passages by the caller's `catalog.entity.read` permission on the
+  document's `authorization.resourceRef`, like keyword search. Denied passages are dropped, not
+  replaced, so a caller can get fewer than `limit`.
 - Neutral, because Ollama must run with `num_thread` equal to its CPU allowance: without it, it starts
   one thread per host core, and CPU throttling made a query embedding take 9.7 s instead of 19 ms in
   testing.

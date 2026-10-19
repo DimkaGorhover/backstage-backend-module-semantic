@@ -63,7 +63,7 @@ background and does not delay keyword indexing. Later runs embed only new or cha
 Check coverage:
 
 ```sql
-SELECT type, count(DISTINCT location) AS documents, count(*) AS chunks, count(document) AS with_metadata
+SELECT type, count(DISTINCT location) AS documents, count(*) AS chunks
 FROM semantic_chunks
 GROUP BY type;
 ```
@@ -77,7 +77,7 @@ since startup, or the sync failed (check the log).
 1. Calibrate `minScore` (below).
 1. Set `semanticSearch.hybrid.enabled: true` (or `SEMANTIC_SEARCH_HYBRID=true` with
    `enabled: ${SEMANTIC_SEARCH_HYBRID:-false}`) and restart. Expect
-   `Hybrid UI search enabled: ...` in the log.
+   `Hybrid search enabled: ...` in the log.
 1. To turn it off, set it back to `false` and restart. The action keeps working.
 
 ### Calibrating `minScore`

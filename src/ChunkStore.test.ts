@@ -138,17 +138,6 @@ describeDb('ChunkStore', () => {
     await expect(store.search(unit(0), [], 5)).resolves.toEqual([]);
   });
 
-  it('adds the metadata columns to a table created before them', async () => {
-    await db.raw(
-      'ALTER TABLE semantic_chunks DROP COLUMN document, DROP COLUMN meta_hash',
-    );
-    await store.ensureSchema();
-    await store.upsert([chunk('techdocs', '/a')], [unit(0)]);
-    expect(
-      (await store.hashes('techdocs')).get(JSON.stringify(['/a', 0])),
-    ).toEqual({ hash: 'h1', metaHash: 'm1' });
-  });
-
   it('refreshes document metadata without touching the embedding', async () => {
     await store.upsert([chunk('techdocs', '/a')], [unit(0)]);
     await store.updateDocuments([
@@ -233,16 +222,32 @@ describeDb('ChunkStore', () => {
     expect(await locations({ kind: [] })).toEqual(['/a', '/b', '/c', '/d']);
   });
 
-  it('never serves rows without metadata to UI search, but still to the MCP action', async () => {
+  it('never serves rows without metadata: they carry no authorization data', async () => {
     await store.upsert([chunk('techdocs', '/a')], [unit(0)]);
     await db('semantic_chunks').update({ document: null });
 
     await expect(
       store.searchDocuments(unit(0), ['techdocs'], undefined, 5),
     ).resolves.toEqual([]);
-    await expect(store.search(unit(0), ['techdocs'], 5)).resolves.toHaveLength(
-      1,
+    await expect(store.search(unit(0), ['techdocs'], 5)).resolves.toEqual([]);
+  });
+
+  it('returns the permission resourceRef with a hit', async () => {
+    await store.upsert(
+      [
+        {
+          ...chunk('techdocs', '/a'),
+          document: {
+            title: 'T',
+            location: '/a',
+            authorization: { resourceRef: 'component:default/a' },
+          },
+        },
+      ],
+      [unit(0)],
     );
+    const [hit] = await store.search(unit(0), ['techdocs'], 5);
+    expect(hit.resourceRef).toBe('component:default/a');
   });
 
   it('returns no documents for an empty type list', async () => {

@@ -14,7 +14,7 @@ describe('readSemanticSearchConfig', () => {
       baseUrl: 'http://ollama:11434',
       model: 'bge-m3',
       numThread: 2,
-      types: ['techdocs', 'adr', 'announcements'],
+      types: ['techdocs'],
       hybrid: { enabled: false, minWords: 3, timeoutMs: 1000, minScore: 0.5 },
     });
   });

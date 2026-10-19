@@ -26,8 +26,6 @@ export function readSemanticSearchConfig(
     numThread: config.getOptionalNumber('semanticSearch.ollama.numThread') ?? 2,
     types: config.getOptionalStringArray('semanticSearch.types') ?? [
       'techdocs',
-      'adr',
-      'announcements',
     ],
     hybrid: {
       enabled:

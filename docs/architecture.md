@@ -36,9 +36,7 @@ Table `semantic_chunks` in the search plugin's database, created idempotently at
 | `meta_hash`   | `text`         | SHA-256 of `document`                       |
 
 Primary key `(type, location, chunk_index)`. Index `semantic_chunks_embedding_idx` uses
-`hnsw (embedding vector_cosine_ops)`. The `ALTER TABLE` that adds `document` and `meta_hash` runs with
-`lock_timeout = '5s'`, so startup fails fast (and falls back to keyword search) instead of waiting
-behind a long transaction.
+`hnsw (embedding vector_cosine_ops)`. Both are created with `IF NOT EXISTS`; startup runs no other DDL.
 
 The module never runs `CREATE EXTENSION`.
 
@@ -100,17 +98,27 @@ Indexing uses a 120 s timeout.
 
 1. Requested `types` are intersected with `semanticSearch.types` (all configured types when omitted).
 1. The question is embedded (120 s timeout, no cache).
-1. `ChunkStore.search` returns the `limit` nearest chunks of those types, ordered by cosine distance,
-   with `score = 1 - distance`.
-1. Each hit gets `url = new URL(location, app.baseUrl)`.
+1. `ChunkStore.search` returns the `limit` nearest chunks of those types that have a stored `document`,
+   ordered by cosine distance, with `score = 1 - distance` and the document's
+   `authorization.resourceRef`.
+1. The distinct `resourceRef`s are checked in one batched `permissions.authorize` call with the caller's
+   credentials, each against `catalog.entity.read` (`catalogEntityReadPermission`). Hits whose ref is
+   denied are dropped; hits without a ref are kept.
+1. Each remaining hit gets `url = new URL(location, app.baseUrl)`.
 
 The query runs in a transaction with `SET LOCAL hnsw.iterative_scan = strict_order`. An HNSW scan
 otherwise yields only `ef_search` candidates (40 by default) before the type filter runs, so a query for
 a small type could come back nearly empty. Iterative scan (pgvector 0.8+) keeps scanning until `limit`
 rows pass the filter, and `strict_order` keeps the results exactly ordered by distance.
 
-Results are passages, not documents: one long document can fill several slots. The action has no score
-floor and no permission filtering.
+Results are passages, not documents: one long document can fill several slots. Denied hits are not
+backfilled, so a call can return fewer than `limit` results. Rows without a stored `document` carry no
+authorization data and are never served. The action has no score floor by design: agents see `score`.
+
+The permission check mirrors the search plugin's `AuthorizedSearchEngine` but always uses
+`catalog.entity.read`, the visibility permission of the TechDocs and ADR collators. A type whose
+collator guards documents with a different permission is still checked against
+`catalog.entity.read`.
 
 ## Query flow: hybrid search
 
