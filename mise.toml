@@ -1,0 +1,10 @@
+#:schema https://mise.en.dev/schema/mise.json
+
+[tools]
+node = "24"
+prek = "latest"
+tombi = "latest"
+
+[hooks]
+# yarn comes from package.json "packageManager" via corepack
+postinstall = "corepack enable"

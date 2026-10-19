@@ -1,0 +1,18 @@
+site_name: Backstage Semantic Search Module
+site_description: Semantic and hybrid search for Backstage with pgvector and Ollama
+repo_url: https://github.com/DimkaGorhover/backstage-backend-module-semantic
+
+plugins:
+  - techdocs-core
+
+nav:
+  - Overview: index.md
+  - Getting Started: getting-started.md
+  - Configuration: configuration.md
+  - Architecture: architecture.md
+  - Deployment: deployment.md
+  - Evaluation: evaluation.md
+  - Decisions:
+      - ADR-0001 Semantic search for MCP agents: decisions/0001-semantic-doc-search-for-mcp-agents.md
+      - ADR-0002 Hybrid keyword and semantic search: decisions/0002-hybrid-keyword-and-semantic-ui-search.md
+  - Changelog: changelog.md

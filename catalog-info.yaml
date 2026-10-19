@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://json.schemastore.org/catalog-info.json
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: backstage-plugin-search-backend-module-semantic
+  title: Backstage Semantic Search Module
+  description: >
+    Backstage search backend module: embeds indexed documents with Ollama into
+    pgvector, adds the search:semantic-query action and optional hybrid
+    keyword and semantic search.
+  annotations:
+    backstage.io/techdocs-ref: dir:.
+    backstage.io/adr-location: docs/decisions
+    github.com/project-slug: DimkaGorhover/backstage-backend-module-semantic
+  tags:
+    - backstage
+    - search
+    - pgvector
+    - ollama
+  links:
+    - url: https://github.com/DimkaGorhover/backstage-backend-module-semantic
+      title: GitHub Repository
+      icon: github
+spec:
+  type: library
+  lifecycle: experimental
+  owner: user:DimkaGorhover

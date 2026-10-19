@@ -1,0 +1,32 @@
+[
+  {
+    "id": "q01",
+    "question": "How do I configure the Ollama base URL for semantic search?",
+    "lang": "en",
+    "kind": "question",
+    "split": "tune",
+    "expect": [
+      "/docs/default/component/my-service/configuration/#ollama"
+    ]
+  },
+  {
+    "id": "q02",
+    "question": "Why did we choose PostgreSQL over MongoDB for the order service?",
+    "lang": "en",
+    "kind": "question",
+    "split": "tune",
+    "expect": [
+      "/catalog/default/component/order-service/adrs?record=0001-use-postgresql.md"
+    ]
+  },
+  {
+    "id": "q03",
+    "question": "ERR_CONNECTION_RESET payment-gateway",
+    "lang": "en",
+    "kind": "exact",
+    "split": "holdout",
+    "expect": [
+      "/docs/default/component/payment-gateway/runbooks/connection-reset/"
+    ]
+  }
+]

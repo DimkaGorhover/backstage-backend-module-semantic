@@ -1,0 +1,86 @@
+---
+default_stages:
+  - pre-commit
+
+repos:
+  - repo: builtin
+    hooks:
+      - id: trailing-whitespace
+        exclude: >-
+          .+\.(cjs|svg)$
+      - id: check-added-large-files
+        exclude: ^yarn\.lock$
+      - id: check-case-conflict
+      - id: mixed-line-ending
+        args:
+          - --fix=lf # Enforce Linux/macOS style (LF)
+        exclude: >-
+          .+\.(cjs|svg)$
+      - id: end-of-file-fixer
+      - id: check-json
+      - id: check-symlinks
+      - id: detect-private-key
+      - id: check-merge-conflict
+      - id: pretty-format-json
+        args:
+          - --autofix
+          - --no-sort-keys
+          - --no-ensure-ascii
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: forbid-submodules
+      - id: sort-simple-yaml
+      - id: check-yaml
+        args:
+          - --unsafe
+      - id: detect-aws-credentials
+        args:
+          - --allow-missing-credentials
+      - id: check-executables-have-shebangs
+
+  - repo: local
+    hooks:
+      - id: mdformat
+        name: Format Markdown
+        language: python
+        entry: mdformat
+        additional_dependencies:
+          - mdformat
+          - mdformat-gfm
+          - mdformat-frontmatter
+          - mdformat-simple-breaks
+          - mdformat-shfmt
+          - mdformat-config
+          - mdformat-ruff
+          - mdformat-toc
+        types:
+          - markdown
+        # pymdownx.snippets include; mdformat would escape `<` and break it
+        exclude: ^docs/changelog\.md$
+
+  - repo: local
+    hooks:
+      - id: toml-format
+        name: Format Toml files
+        language: system
+        entry: tombi format
+        types:
+          - toml
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+        name: gitleaks
+        args:
+          - --verbose
+          - --redact
+          - --no-banner
+          - --max-target-megabytes=10
+
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
