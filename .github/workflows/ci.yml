@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ matrix.node }}
+          # auto-cache runs global yarn 1 before corepack is enabled
+          package-manager-cache: false
       - run: corepack enable
       - run: yarn install --immutable
       - run: yarn tsc
